@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rosquinha · Calculadora Estratégica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --p50:#EEEDFE;--p100:#CECBF6;--p200:#AFA9EC;--p400:#7F77DD;--p600:#534AB7;--p800:#3C3489;
+  --g50:#F8F7F4;--g100:#F0EEE9;--g200:#E2DED6;--g400:#9B9690;--g600:#6B6760;--g900:#1C1B18;
+  --green-bg:#EAF3DE;--green-txt:#3B6D11;
+  --amber-bg:#FAEEDA;--amber-txt:#854F0B;
+  --red-bg:#FCEBEB;--red-txt:#A32D2D;
+  --blue-bg:#E6F1FB;--blue-txt:#185FA5;
+  --r:10px;--rl:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--g50);color:var(--g900);min-height:100vh;font-size:14px;line-height:1.6}
+
+/* HEADER */
+.hdr{background:#fff;border-bottom:1px solid var(--g200);padding:0 2rem;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;height:60px}
+.hdr-brand{display:flex;align-items:center;gap:10px}
+.hdr-logo{width:32px;height:32px;border-radius:50%;background:var(--p400);display:flex;align-items:center;justify-content:center}
+.hdr-logo svg{width:16px;height:16px;fill:#fff;stroke:none}
+.hdr-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--p800)}
+.hdr-sub{font-size:11px;color:var(--g400);margin-top:-2px}
+.hdr-saved{font-size:11px;color:var(--g400);display:flex;align-items:center;gap:5px}
+.dot{width:6px;height:6px;border-radius:50%;background:#9FE1CB;display:inline-block}
+
+/* TABS */
+.tabs-wrap{background:#fff;border-bottom:1px solid var(--g200);padding:0 2rem;overflow-x:auto;white-space:nowrap}
+.tabs{display:inline-flex}
+.tab{padding:14px 18px;font-size:13px;font-weight:500;border:none;background:transparent;cursor:pointer;color:var(--g400);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab.active{color:var(--p600);border-bottom-color:var(--p400)}
+.tab:hover:not(.active){color:var(--g900)}
+
+/* MAIN */
+.main{max-width:980px;margin:0 auto;padding:2rem 1.5rem}
+.pane{display:none}.pane.active{display:block}
+
+/* STAT CARDS */
+.sg{display:grid;gap:12px;margin-bottom:1.5rem}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:640px){.g4,.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+.sc{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:1rem 1.1rem}
+.sc .lbl{font-size:11px;color:var(--g400);font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.sc .val{font-size:22px;font-weight:600;color:var(--g900);font-family:'Syne',sans-serif}
+.sc .sub{font-size:11px;color:var(--g400);margin-top:2px}
+.sc.acc{background:var(--p50);border-color:var(--p200)}.sc.acc .val{color:var(--p800)}
+
+/* SECTION */
+.sec{background:#fff;border:1px solid var(--g200);border-radius:var(--rl);padding:1.5rem;margin-bottom:1.25rem}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:8px}
+.sec-title{font-size:12px;font-weight:600;color:var(--g900);text-transform:uppercase;letter-spacing:.07em}
+.hint{font-size:11px;color:var(--g400);margin-top:.75rem}
+.divider{border:none;border-top:1px solid var(--g200);margin:1.25rem 0}
+
+/* FORMS */
+.fp{background:var(--g50);border:1px solid var(--g200);border-radius:var(--r);padding:1.25rem;margin-bottom:1rem;display:none}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:520px){.fg,.fg3{grid-template-columns:1fr}}
+.fld label{display:block;font-size:12px;font-weight:500;color:var(--g600);margin-bottom:4px}
+.req-star{color:var(--red-txt)}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--g200);border-radius:var(--r);font-size:13px;font-family:'Inter',sans-serif;background:#fff;color:var(--g900);outline:none;transition:border .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--p400);box-shadow:0 0 0 3px var(--p50)}
+input.err,select.err{border-color:var(--red-txt)!important;box-shadow:0 0 0 3px var(--red-bg)!important}
+.fld{display:flex;flex-direction:column}
+.fa{display:flex;gap:8px;margin-top:12px;align-items:center}
+.err-msg{font-size:11px;color:var(--red-txt);margin-top:4px;display:none}
+
+/* BUTTONS */
+.btn{padding:8px 16px;font-size:12px;font-weight:500;border:1px solid var(--g200);border-radius:var(--r);background:#fff;cursor:pointer;color:var(--g900);transition:all .15s;font-family:'Inter',sans-serif}
+.btn:hover{background:var(--g100)}
+.btn-p{background:var(--p400);color:#fff;border-color:var(--p400)}.btn-p:hover{background:var(--p600)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-del{color:var(--red-txt);border-color:transparent;background:transparent}.btn-del:hover{background:var(--red-bg)}
+.btn-edit{color:var(--p600);border-color:var(--p200);background:transparent}.btn-edit:hover{background:var(--p50)}
+
+/* SORT BAR */
+.sort-bar{display:flex;align-items:center;gap:6px}
+.sort-bar span{font-size:11px;color:var(--g400);font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+.sort-btn{padding:4px 10px;font-size:11px;border:1px solid var(--g200);border-radius:99px;background:#fff;cursor:pointer;color:var(--g600);font-family:'Inter',sans-serif;transition:all .15s}
+.sort-btn.active,.sort-btn:hover{background:var(--p50);color:var(--p800);border-color:var(--p200)}
+
+/* COST LIST */
+.cost-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--g200)}
+.cost-row:last-of-type{border-bottom:none}
+.cost-name{font-weight:500}
+.cost-val{font-weight:600;color:var(--p800)}
+.cost-edit-inline{display:none;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--g200)}
+.cost-edit-inline input[type=text]{flex:1;min-width:0}
+.cost-edit-inline input[type=number]{width:100px}
+
+/* SERVICE CARDS */
+.svc-card{border:1px solid var(--g200);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.svc-card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff}
+.svc-card-left{display:flex;align-items:center;gap:10px}
+.svc-icon{width:32px;height:32px;border-radius:8px;background:var(--p50);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.svc-name{font-weight:600;font-size:14px}
+.svc-tipo{font-size:11px;color:var(--g400)}
+.svc-price{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--p800)}
+.svc-card-body{background:var(--g50);border-top:1px solid var(--g200);padding:12px 16px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:600px){.svc-card-body{grid-template-columns:1fr 1fr}}
+.svc-stat-lbl{font-size:10px;color:var(--g400);text-transform:uppercase;letter-spacing:.05em}
+.svc-stat-val{font-size:13px;font-weight:600;color:var(--g900)}
+.nivel-group{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.nivel-btn{padding:6px 12px;border:1px solid var(--g200);border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer;background:#fff;color:var(--g600);font-family:'Inter',sans-serif;transition:all .15s;text-align:center;line-height:1.4}
+.nivel-btn small{display:block;font-size:10px;font-weight:400;color:var(--g400)}
+.nivel-btn.active{background:var(--amber-bg);color:var(--amber-txt);border-color:#EFC97A}
+.nivel-btn.active small{color:var(--amber-txt)}
+.ferr-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.ferr-row input[type=text]{flex:1}
+.ferr-row input[type=number]{width:90px}
+
+/* EDIT OVERLAY */
+.svc-edit-panel{display:none;background:var(--g50);border-top:1px solid var(--g200);padding:16px}
+
+/* CLIENT EDIT */
+.cli-edit-panel{display:none;background:var(--g50);border-top:1px solid var(--g200);padding:16px}
+
+/* TABLE */
+.tw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--g200)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{background:var(--g50)}
+th{text-align:left;padding:10px 12px;font-size:11px;font-weight:600;color:var(--g400);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--g200);color:var(--g900);vertical-align:middle}
+tr:hover td{background:var(--g50)}
+.auto-row td{background:var(--p50)!important}
+.auto-row:hover td{background:var(--p100)!important}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.bg-green{background:var(--green-bg);color:var(--green-txt)}
+.bg-amber{background:var(--amber-bg);color:var(--amber-txt)}
+.bg-red{background:var(--red-bg);color:var(--red-txt)}
+.bg-purple{background:var(--p50);color:var(--p800)}
+.bg-gray{background:var(--g100);color:var(--g600)}
+.bg-blue{background:var(--blue-bg);color:var(--blue-txt)}
+
+/* PROGRESS — modelo da imagem */
+.prog-item{margin-bottom:1.5rem}
+.prog-label{font-size:13px;font-weight:500;color:var(--g900);margin-bottom:4px}
+.prog-bar{height:8px;border-radius:99px;background:var(--g200);overflow:hidden;margin-bottom:4px}
+.prog-fill{height:100%;border-radius:99px;transition:width .4s}
+.fill-amber{background:#EFC97A}
+.fill-green{background:#1D9E75}
+.fill-blue{background:#378ADD}
+.fill-purple{background:var(--p400)}
+.fill-red{background:#E24B4A}
+.prog-pct{font-size:18px;font-weight:700;font-family:'Syne',sans-serif;margin-bottom:2px}
+.prog-detail{font-size:11px;color:var(--g400)}
+
+/* CHART */
+.chart-wrap{position:relative;height:260px;margin-top:1rem}
+
+/* EMPTY */
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--g400);font-size:13px}
+
+/* SLIDER */
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:.5rem}
+.slider-row label{font-size:12px;font-weight:500;color:var(--g600);min-width:150px}
+.slider-row input[type=range]{flex:1;accent-color:var(--p400)}
+.slider-row .sv{font-size:13px;font-weight:600;color:var(--p800);min-width:40px;text-align:right}
+
+.footer{text-align:center;padding:2rem;font-size:11px;color:var(--g400)}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-brand">
+    <div class="hdr-logo">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    </div>
+    <div>
+      <div class="hdr-title">Rosquinha 🍩</div>
+      <div class="hdr-sub">Calculadora Estratégica</div>
+    </div>
+  </div>
+  <div class="hdr-saved"><span class="dot" id="save-dot"></span><span id="save-label">Dados salvos</span></div>
+</header>
+
+<nav class="tabs-wrap">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('custos',this)">💰 Valor/Hora</button>
+    <button class="tab" onclick="showTab('servicos',this)">📦 Serviços</button>
+    <button class="tab" onclick="showTab('clientes',this)">👥 Clientes</button>
+    <button class="tab" onclick="showTab('rent',this)">📊 Rentabilidade</button>
+    <button class="tab" onclick="showTab('metas',this)">🎯 Metas</button>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- ====== VALOR/HORA ====== -->
+<div id="pane-custos" class="pane active">
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-title">Custos fixos mensais</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="sort-bar">
+          <span>Ordenar:</span>
+          <button class="sort-btn active" id="sb-manual" onclick="setSortCusto('manual',this)">Manual</button>
+          <button class="sort-btn" id="sb-az" onclick="setSortCusto('az',this)">A → Z</button>
+          <button class="sort-btn" id="sb-maior" onclick="setSortCusto('maior',this)">Maior</button>
+          <button class="sort-btn" id="sb-menor" onclick="setSortCusto('menor',this)">Menor</button>
+        </div>
+        <button class="btn btn-sm" onclick="toggleFP('fp-custo')">+ Adicionar</button>
+      </div>
+    </div>
+    <div class="fp" id="fp-custo">
+      <div class="fg">
+        <div class="fld"><label>Nome do custo</label><input type="text" id="nc-nome" placeholder="ex: Canva Pro"></div>
+        <div class="fld"><label>Valor (R$)</label><input type="number" id="nc-val" placeholder="0" min="0"></div>
+      </div>
+      <div class="fa">
+        <button class="btn btn-p btn-sm" onclick="addCusto()">Salvar</button>
+        <button class="btn btn-sm" onclick="toggleFP('fp-custo')">Cancelar</button>
+      </div>
+    </div>
+    <div id="lista-custos"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title" style="margin-bottom:1.25rem">Parâmetros de renda e tempo</div>
+    <div class="fg">
+      <div class="fld"><label>Quero ganhar por mês (R$)</label><input type="number" id="meta-renda" value="8000" oninput="calcHora();salvar()"></div>
+      <div class="fld"><label>Margem de imprevistos (%)</label><input type="number" id="imprevistos" value="20" min="0" max="100" oninput="calcHora();salvar()"></div>
+    </div>
+    <div style="margin-top:1rem">
+      <div class="slider-row">
+        <label>Horas por dia</label>
+        <input type="range" id="horas-dia" min="1" max="12" value="8" step="1" oninput="document.getElementById('sv-hd').textContent=this.value+'h';calcHora();salvar()">
+        <span class="sv" id="sv-hd">8h</span>
+      </div>
+      <div class="slider-row">
+        <label>Dias por semana</label>
+        <input type="range" id="dias-sem" min="1" max="7" value="5" step="1" oninput="document.getElementById('sv-ds').textContent=this.value+'d';calcHora();salvar()">
+        <span class="sv" id="sv-ds">5d</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sg g4">
+    <div class="sc"><div class="lbl">Total custos/mês</div><div class="val" id="r-custos">R$ 0</div></div>
+    <div class="sc"><div class="lbl">Horas trabalháveis/mês</div><div class="val" id="r-horas">0h</div></div>
+    <div class="sc acc"><div class="lbl">Valor da hora</div><div class="val" id="r-hora">R$ 0</div></div>
+    <div class="sc acc"><div class="lbl">Hora com imprevistos</div><div class="val" id="r-hora-imp">R$ 0</div><div class="sub">base para precificação</div></div>
+  </div>
+  <p class="hint">💡 O valor/hora com imprevistos alimenta automaticamente a sugestão de preços na aba Serviços.</p>
+</div>
+
+<!-- ====== SERVIÇOS ====== -->
+<div id="pane-servicos" class="pane">
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-title">Esteira de serviços</div>
+      <button class="btn btn-sm" onclick="toggleFP('fp-servico')">+ Novo serviço</button>
+    </div>
+    <div class="fp" id="fp-servico">
+      <div class="fg">
+        <div class="fld">
+          <label>Nome do serviço <span class="req-star">*</span></label>
+          <input type="text" id="s-nome" placeholder="ex: Social Media Mensal">
+          <div class="err-msg" id="e-s-nome">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Tipo <span class="req-star">*</span></label>
+          <select id="s-tipo"><option value="">Selecione…</option><option>Mensal recorrente</option><option>Projeto único</option><option>Hora avulsa</option><option>Pacote</option><option>Consultoria</option></select>
+          <div class="err-msg" id="e-s-tipo">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Horas por entrega <span class="req-star">*</span></label>
+          <input type="number" id="s-hent" placeholder="0" min="0" oninput="sugerirPreco('s')">
+          <div class="err-msg" id="e-s-hent">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Entregas por mês <span class="req-star">*</span></label>
+          <input type="number" id="s-epm" placeholder="0" min="0" oninput="sugerirPreco('s')">
+          <div class="err-msg" id="e-s-epm">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Reuniões (h/mês)</label>
+          <input type="number" id="s-reun" placeholder="0" min="0" oninput="sugerirPreco('s')">
+        </div>
+        <div class="fld">
+          <label>Preço cobrado (R$) <span class="req-star">*</span> <span style="font-size:11px;color:var(--g400);font-weight:400">— sugerido auto</span></label>
+          <input type="number" id="s-preco" placeholder="0" min="0">
+          <div class="err-msg" id="e-s-preco">Campo obrigatório</div>
+        </div>
+      </div>
+      <div class="fld" style="margin-bottom:12px">
+        <label>Entregáveis <span class="req-star">*</span></label>
+        <input type="text" id="s-entregaveis" placeholder="ex: 12 posts, 3 reels, 1 relatório mensal">
+        <div class="err-msg" id="e-s-entregaveis">Campo obrigatório</div>
+      </div>
+      <div class="fld" style="margin-bottom:12px">
+        <label>Ferramentas específicas (R$/mês)</label>
+        <div id="ferr-lista-new"></div>
+        <button class="btn btn-sm" style="margin-top:6px;width:fit-content" onclick="addFerr('ferr-lista-new')">+ ferramenta</button>
+      </div>
+      <div class="fld" style="margin-bottom:12px">
+        <label>Nível de posicionamento</label>
+        <div class="nivel-group" id="nivel-group-new">
+          <button class="nivel-btn" data-mult="1" onclick="setNivel(this,'new')">Iniciante<small>1x</small></button>
+          <button class="nivel-btn active" data-mult="1.3" onclick="setNivel(this,'new')">Intermediário<small>1.3x</small></button>
+          <button class="nivel-btn" data-mult="1.7" onclick="setNivel(this,'new')">Especialista<small>1.7x</small></button>
+          <button class="nivel-btn" data-mult="2.2" onclick="setNivel(this,'new')">Referência<small>2.2x</small></button>
+        </div>
+      </div>
+      <div class="fa">
+        <button class="btn btn-p btn-sm" onclick="salvarServico()">Salvar serviço</button>
+        <button class="btn btn-sm" onclick="toggleFP('fp-servico')">Cancelar</button>
+      </div>
+    </div>
+    <div id="lista-servicos"></div>
+  </div>
+  <div class="sg g3">
+    <div class="sc"><div class="lbl">Serviços criados</div><div class="val" id="rs-qtd">0</div></div>
+    <div class="sc"><div class="lbl">Menor preço</div><div class="val" id="rs-min">—</div></div>
+    <div class="sc acc"><div class="lbl">Ticket médio</div><div class="val" id="rs-ticket">—</div></div>
+  </div>
+</div>
+
+<!-- ====== CLIENTES ====== -->
+<div id="pane-clientes" class="pane">
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-title">Base de clientes</div>
+      <button class="btn btn-sm" onclick="toggleFP('fp-cliente')">+ Novo cliente</button>
+    </div>
+    <div class="fp" id="fp-cliente">
+      <div class="fg">
+        <div class="fld">
+          <label>Nome / empresa <span class="req-star">*</span></label>
+          <input type="text" id="c-nome" placeholder="ex: Studio Beleza SP">
+          <div class="err-msg" id="e-c-nome">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Serviço contratado <span class="req-star">*</span></label>
+          <input type="text" id="c-servico" placeholder="ex: Social Media Mensal">
+          <div class="err-msg" id="e-c-servico">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Valor/mês (R$) <span class="req-star">*</span></label>
+          <input type="number" id="c-valor" placeholder="0" min="0">
+          <div class="err-msg" id="e-c-valor">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Status <span class="req-star">*</span></label>
+          <select id="c-status">
+            <option value="">Selecione…</option>
+            <option>Ativo</option><option>Em negociação</option><option>Pausado</option><option>Encerrado</option>
+          </select>
+          <div class="err-msg" id="e-c-status">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Início do contrato <span class="req-star">*</span></label>
+          <input type="text" id="c-inicio" placeholder="mm/aaaa">
+          <div class="err-msg" id="e-c-inicio">Campo obrigatório</div>
+        </div>
+        <div class="fld">
+          <label>Renovação</label>
+          <input type="text" id="c-renovacao" placeholder="mm/aaaa">
+        </div>
+      </div>
+      <div class="fld" style="margin-bottom:10px">
+        <label>Observações</label>
+        <input type="text" id="c-obs" placeholder="ex: cliente indicado, nicho saúde, reunião quinzenal...">
+      </div>
+      <div class="fa">
+        <button class="btn btn-p btn-sm" onclick="salvarCliente()">Salvar cliente</button>
+        <button class="btn btn-sm" onclick="toggleFP('fp-cliente')">Cancelar</button>
+      </div>
+    </div>
+    <div id="lista-clientes"></div>
+  </div>
+  <div class="sg g3">
+    <div class="sc acc"><div class="lbl">MRR (ativos)</div><div class="val" id="rc-mrr">R$ 0</div><div class="sub">receita mensal recorrente</div></div>
+    <div class="sc"><div class="lbl">Clientes ativos</div><div class="val" id="rc-ativos">0</div></div>
+    <div class="sc"><div class="lbl">Em negociação</div><div class="val" id="rc-neg">0</div></div>
+  </div>
+</div>
+
+<!-- ====== RENTABILIDADE ====== -->
+<div id="pane-rent" class="pane">
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-title">Projetos do mês</div>
+      <button class="btn btn-sm" onclick="toggleFP('fp-projeto')">+ Projeto manual</button>
+    </div>
+    <p class="hint" style="margin-top:0;margin-bottom:14px">🔄 Clientes com status <strong>Ativo</strong> aparecem automaticamente (fundo roxo). Projetos manuais podem ser adicionados abaixo.</p>
+    <div class="fp" id="fp-projeto">
+      <div class="fg">
+        <div class="fld"><label>Nome do projeto</label><input type="text" id="p-nome" placeholder="ex: Campanha Especial"></div>
+        <div class="fld"><label>Serviço</label><input type="text" id="p-servico" placeholder="ex: Tráfego Pago"></div>
+        <div class="fld"><label>Horas estimadas</label><input type="number" id="p-hest" placeholder="0" min="0"></div>
+        <div class="fld"><label>Horas reais</label><input type="number" id="p-hreal" placeholder="0" min="0"></div>
+        <div class="fld"><label>Valor cobrado (R$)</label><input type="number" id="p-cobrado" placeholder="0" min="0"></div>
+        <div class="fld"><label>Custo real (R$)</label><input type="number" id="p-custo" placeholder="0" min="0"></div>
+      </div>
+      <div class="fa">
+        <button class="btn btn-p btn-sm" onclick="salvarProjeto()">Salvar projeto</button>
+        <button class="btn btn-sm" onclick="toggleFP('fp-projeto')">Cancelar</button>
+      </div>
+    </div>
+    <div id="lista-projetos"></div>
+  </div>
+  <div class="sg g4">
+    <div class="sc"><div class="lbl">Total faturado</div><div class="val" id="rp-fat">R$ 0</div></div>
+    <div class="sc"><div class="lbl">Total custo</div><div class="val" id="rp-custo">R$ 0</div></div>
+    <div class="sc acc"><div class="lbl">Lucro líquido</div><div class="val" id="rp-lucro">R$ 0</div></div>
+    <div class="sc acc"><div class="lbl">Margem média</div><div class="val" id="rp-margem">—</div></div>
+  </div>
+</div>
+
+<!-- ====== METAS ====== -->
+<div id="pane-metas" class="pane">
+  <div class="sec">
+    <div class="sec-title" style="margin-bottom:1.25rem">Metas mensais</div>
+    <div class="fg">
+      <div class="fld"><label>Meta de faturamento (R$)</label><input type="number" id="m-fat" value="10000" min="0" oninput="calcMetas();renderChart();salvar()"></div>
+      <div class="fld"><label>Meta de lucro (R$)</label><input type="number" id="m-lucro" value="7000" min="0" oninput="calcMetas();salvar()"></div>
+      <div class="fld"><label>Meta de clientes ativos</label><input type="number" id="m-cli" value="5" min="0" oninput="calcMetas();salvar()"></div>
+      <div class="fld"><label>Meta de MRR (R$)</label><input type="number" id="m-mrr" value="15000" min="0" oninput="calcMetas();salvar()"></div>
+    </div>
+    <p class="hint">💡 Faturamento e lucro sincronizam com Rentabilidade. MRR e clientes sincronizam com a aba Clientes.</p>
+  </div>
+
+  <div class="sg g2" style="align-items:start">
+    <!-- PROGRESSO -->
+    <div class="sec" style="margin-bottom:0">
+      <div class="sec-title" style="margin-bottom:1.25rem">Progresso</div>
+
+      <div class="prog-item">
+        <div class="prog-label">Faturamento</div>
+        <div class="prog-bar"><div class="prog-fill fill-amber" id="pm-fat-bar" style="width:0%"></div></div>
+        <div class="prog-pct" id="pm-fat-pct" style="color:#854F0B">0%</div>
+        <div class="prog-detail" id="pm-fat-det">Realizado: R$ 0 · Faltam: R$ 0</div>
+      </div>
+
+      <div class="prog-item">
+        <div class="prog-label">Lucro</div>
+        <div class="prog-bar"><div class="prog-fill fill-green" id="pm-lucro-bar" style="width:0%"></div></div>
+        <div class="prog-pct" id="pm-lucro-pct" style="color:#3B6D11">0%</div>
+        <div class="prog-detail" id="pm-lucro-det">Realizado: R$ 0 · Faltam: R$ 0</div>
+      </div>
+
+      <div class="prog-item">
+        <div class="prog-label">Clientes fechados</div>
+        <div class="prog-bar"><div class="prog-fill fill-blue" id="pm-cli-bar" style="width:0%"></div></div>
+        <div class="prog-pct" id="pm-cli-pct" style="color:#185FA5">0%</div>
+        <div class="prog-detail" id="pm-cli-det">Fechados: 0 · Faltam: 0</div>
+      </div>
+
+      <div class="prog-item">
+        <div class="prog-label">MRR</div>
+        <div class="prog-bar"><div class="prog-fill fill-purple" id="pm-mrr-bar" style="width:0%"></div></div>
+        <div class="prog-pct" id="pm-mrr-pct" style="color:var(--p600)">0%</div>
+        <div class="prog-detail" id="pm-mrr-det">Realizado: R$ 0 · Faltam: R$ 0</div>
+      </div>
+    </div>
+
+    <!-- GRÁFICO MENSAL -->
+    <div class="sec" style="margin-bottom:0">
+      <div class="sec-title" style="margin-bottom:.5rem">Faturamento vs Meta — por mês</div>
+      <p style="font-size:11px;color:var(--g400);margin-bottom:.75rem">Registre o faturamento de cada mês. Verde = bateu a meta.</p>
+      <div id="meses-inputs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:1rem"></div>
+      <div class="chart-wrap"><canvas id="chart-metas"></canvas></div>
+    </div>
+  </div>
+</div>
+
+</main>
+<footer class="footer">Rosquinha 🍩 · Calculadora Estratégica · Dados salvos localmente no navegador</footer>
+
+<script>
+var MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+var DB={
+  custos:[{nome:'Energia',valor:200},{nome:'Internet',valor:150},{nome:'Canva Pro',valor:90},{nome:'ChatGPT',valor:120},{nome:'Claude',valor:80}],
+  servicos:[],clientes:[],projetos:[],
+  params:{renda:8000,imp:20,hd:8,ds:5},
+  metas:{fat:10000,lucro:7000,cli:5,mrr:15000},
+  faturMensal:[0,0,0,0,0,0,0,0,0,0,0,0],
+  sortCusto:'manual'
+};
+var _fatReal=0,_lucroReal=0,_horaImp=0,_nivelNew=1.3,_chart=null,_ferrCnt=0;
+
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmt(v){return'R$ '+Math.round(v).toLocaleString('pt-BR')}
+function pct(a,b){return b>0?Math.min(100,Math.round(a/b*100)):0}
+
+/* ---- STORAGE ---- */
+function salvar(){
+  DB.params={renda:+(document.getElementById('meta-renda').value)||0,imp:+(document.getElementById('imprevistos').value)||0,hd:+(document.getElementById('horas-dia').value)||8,ds:+(document.getElementById('dias-sem').value)||5};
+  DB.metas={fat:+(document.getElementById('m-fat').value)||0,lucro:+(document.getElementById('m-lucro').value)||0,cli:+(document.getElementById('m-cli').value)||0,mrr:+(document.getElementById('m-mrr').value)||0};
+  DB.faturMensal=MESES.map(function(_,i){var el=document.getElementById('fm-'+i);return el?+(el.value)||0:0;});
+  try{localStorage.setItem('calc_lala_v3',JSON.stringify(DB));}catch(e){}
+  var l=document.getElementById('save-label');
+  l.textContent='Salvo agora';
+  clearTimeout(window._st);window._st=setTimeout(function(){l.textContent='Dados salvos';},2000);
+}
+function carregar(){
+  try{
+    var raw=localStorage.getItem('calc_lala_v3');if(!raw)return;
+    var d=JSON.parse(raw);
+    DB.custos=d.custos||DB.custos;DB.servicos=d.servicos||[];DB.clientes=d.clientes||[];DB.projetos=d.projetos||[];
+    DB.params=d.params||DB.params;DB.metas=d.metas||DB.metas;
+    DB.faturMensal=d.faturMensal||DB.faturMensal;DB.sortCusto=d.sortCusto||'manual';
+    document.getElementById('meta-renda').value=DB.params.renda;
+    document.getElementById('imprevistos').value=DB.params.imp;
+    document.getElementById('horas-dia').value=DB.params.hd;document.getElementById('sv-hd').textContent=DB.params.hd+'h';
+    document.getElementById('dias-sem').value=DB.params.ds;document.getElementById('sv-ds').textContent=DB.params.ds+'d';
+    document.getElementById('m-fat').value=DB.metas.fat;document.getElementById('m-lucro').value=DB.metas.lucro;
+    document.getElementById('m-cli').value=DB.metas.cli;document.getElementById('m-mrr').value=DB.metas.mrr;
+    /* restaurar sort btn */
+    document.querySelectorAll('.sort-btn').forEach(function(b){b.classList.remove('active');});
+    var sb=document.getElementById('sb-'+DB.sortCusto);if(sb)sb.classList.add('active');
+  }catch(e){}
+}
+
+/* ---- TABS ---- */
+function showTab(id,el){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('active')});
+  el.classList.add('active');document.getElementById('pane-'+id).classList.add('active');
+  if(id==='metas'){calcMetas();setTimeout(renderChart,50);}
+  if(id==='rent'){renderProjetos();}
+}
+function toggleFP(id){var f=document.getElementById(id);f.style.display=f.style.display==='block'?'none':'block';}
+
+/* ---- VALIDATION ---- */
+function req(id,errId){
+  var el=document.getElementById(id),v=(el.value||'').trim();
+  var ok=v!==''&&v!=='0';
+  if(['c-valor','s-preco','s-hent','s-epm'].indexOf(id)>-1)ok=parseFloat(v)>0;
+  el.classList.toggle('err',!ok);
+  if(errId){var em=document.getElementById(errId);if(em)em.style.display=ok?'none':'block';}
+  return ok;
+}
+
+/* ---- SORT CUSTOS ---- */
+function setSortCusto(tipo,el){
+  document.querySelectorAll('.sort-btn').forEach(function(b){b.classList.remove('active')});
+  el.classList.add('active');DB.sortCusto=tipo;salvar();renderCustos();
+}
+function custosSorted(){
+  var arr=DB.custos.map(function(c,i){return{c:c,i:i};});
+  if(DB.sortCusto==='az')arr.sort(function(a,b){return a.c.nome.localeCompare(b.c.nome,'pt-BR')});
+  else if(DB.sortCusto==='maior')arr.sort(function(a,b){return b.c.valor-a.c.valor});
+  else if(DB.sortCusto==='menor')arr.sort(function(a,b){return a.c.valor-b.c.valor});
+  return arr;
+}
+
+/* ---- CUSTOS ---- */
+function renderCustos(){
+  var sorted=custosSorted();
+  var h='';
+  if(!sorted.length){h="<div class='empty'>Nenhum custo cadastrado.</div>";}
+  else sorted.forEach(function(obj){
+    var c=obj.c,ri=obj.i;
+    h+="<div class='cost-row' id='crow-"+ri+"'>"
+      +"<span class='cost-name'>"+escH(c.nome)+"</span>"
+      +"<div style='display:flex;align-items:center;gap:8px'>"
+      +"<span class='cost-val'>"+fmt(c.valor)+"</span>"
+      +"<button class='btn btn-edit btn-sm' onclick='editCusto("+ri+")' title='Editar'>✎</button>"
+      +"<button class='btn btn-del btn-sm' onclick='delCusto("+ri+")' title='Excluir'>✕</button>"
+      +"</div></div>"
+      +"<div class='cost-edit-inline' id='cedit-"+ri+"'>"
+      +"<input type='text' id='ce-nome-"+ri+"' value='"+escH(c.nome)+"'>"
+      +"<input type='number' id='ce-val-"+ri+"' value='"+c.valor+"'>"
+      +"<button class='btn btn-p btn-sm' onclick='salvarEditCusto("+ri+")'>Salvar</button>"
+      +"<button class='btn btn-sm' onclick='cancelEditCusto("+ri+")'>Cancelar</button>"
+      +"</div>";
+  });
+  document.getElementById('lista-custos').innerHTML=h;
+  calcHora();
+}
+function editCusto(i){
+  document.getElementById('crow-'+i).style.display='none';
+  var el=document.getElementById('cedit-'+i);el.style.display='flex';el.querySelector('input').focus();
+}
+function cancelEditCusto(i){
+  document.getElementById('cedit-'+i).style.display='none';
+  document.getElementById('crow-'+i).style.display='flex';
+}
+function salvarEditCusto(i){
+  var n=(document.getElementById('ce-nome-'+i).value||'').trim();
+  var v=parseFloat(document.getElementById('ce-val-'+i).value)||0;
+  if(!n||!v)return;
+  DB.custos[i]={nome:n,valor:v};salvar();renderCustos();
+}
+function addCusto(){
+  var n=(document.getElementById('nc-nome').value||'').trim();
+  var v=parseFloat(document.getElementById('nc-val').value)||0;
+  if(!n||!v)return;
+  DB.custos.push({nome:n,valor:v});
+  document.getElementById('nc-nome').value='';document.getElementById('nc-val').value='';
+  document.getElementById('fp-custo').style.display='none';salvar();renderCustos();
+}
+function delCusto(i){if(!confirm('Excluir este custo?'))return;DB.custos.splice(i,1);salvar();renderCustos();}
+
+function calcHora(){
+  var tot=DB.custos.reduce(function(a,c){return a+c.valor},0);
+  var renda=+(document.getElementById('meta-renda').value)||0;
+  var imp=+(document.getElementById('imprevistos').value)||0;
+  var hd=+(document.getElementById('horas-dia').value)||8;
+  var ds=+(document.getElementById('dias-sem').value)||5;
+  var hMes=hd*ds*4.33;var hora=hMes>0?(tot+renda)/hMes:0;var horaImp=hora*(1+imp/100);
+  _horaImp=horaImp;
+  document.getElementById('r-custos').textContent=fmt(tot);
+  document.getElementById('r-horas').textContent=Math.round(hMes)+'h';
+  document.getElementById('r-hora').textContent=fmt(hora);
+  document.getElementById('r-hora-imp').textContent=fmt(horaImp);
+}
+
+/* ---- SERVIÇOS ---- */
+var ICONS={'Mensal recorrente':'🗓️','Projeto único':'🎯','Hora avulsa':'⏱️','Pacote':'📦','Consultoria':'💼'};
+var NIVEL_NAMES={1:'Iniciante',1.3:'Intermediário',1.7:'Especialista',2.2:'Referência'};
+
+function addFerr(listId){
+  var id='ferr-'+(_ferrCnt++);
+  var d=document.createElement('div');d.className='ferr-row';d.id=id;
+  d.innerHTML="<input type='text' placeholder='ex: Notion Pro'><input type='number' placeholder='0' min='0'><button class='btn btn-del btn-sm' onclick=\"document.getElementById('"+id+"').remove();sugerirPreco('s')\">✕</button>";
+  document.getElementById(listId).appendChild(d);
+}
+function setNivel(el,ctx){
+  var grp=document.getElementById('nivel-group-'+ctx);
+  grp.querySelectorAll('.nivel-btn').forEach(function(b){b.classList.remove('active')});
+  el.classList.add('active');
+  if(ctx==='new')_nivelNew=parseFloat(el.dataset.mult);
+  else{var i=parseInt(ctx);window['_nivelEdit'+i]=parseFloat(el.dataset.mult);}
+  sugerirPreco(ctx==='new'?'s':'e'+ctx);
+}
+function sugerirPreco(pfx){
+  var hent=+(document.getElementById(pfx+'-hent')||document.getElementById('s-hent')||{value:0}).value||0;
+  var epm=+(document.getElementById(pfx+'-epm')||document.getElementById('s-epm')||{value:0}).value||0;
+  var reun=+(document.getElementById(pfx+'-reun')||document.getElementById('s-reun')||{value:0}).value||0;
+  var ferrList=pfx==='s'?'ferr-lista-new':'ferr-lista-edit-'+pfx.replace('e','');
+  var ferrTotal=0;
+  var fl=document.getElementById(ferrList);
+  if(fl)fl.querySelectorAll('input[type=number]').forEach(function(inp){ferrTotal+=parseFloat(inp.value)||0;});
+  var mult=pfx==='s'?_nivelNew:(window['_nivelEdit'+pfx.replace('e','')]||1.3);
+  var hMes=hent*epm+reun;
+  var preco=Math.round(hMes*_horaImp*mult+ferrTotal);
+  var precoEl=document.getElementById(pfx==='s'?'s-preco':'ep-'+pfx.replace('e','')+'-preco');
+  if(precoEl&&preco>0)precoEl.value=preco;
+}
+
+function salvarServico(){
+  var ok=true;
+  ok=req('s-nome','e-s-nome')&&ok;ok=req('s-tipo','e-s-tipo')&&ok;
+  ok=req('s-hent','e-s-hent')&&ok;ok=req('s-epm','e-s-epm')&&ok;
+  ok=req('s-preco','e-s-preco')&&ok;ok=req('s-entregaveis','e-s-entregaveis')&&ok;
+  if(!ok)return;
+  var ferrs=coletarFerrs('ferr-lista-new');
+  var hent=+(document.getElementById('s-hent').value)||0;
+  var epm=+(document.getElementById('s-epm').value)||0;
+  var reun=+(document.getElementById('s-reun').value)||0;
+  DB.servicos.push({
+    nome:document.getElementById('s-nome').value.trim(),tipo:document.getElementById('s-tipo').value,
+    hent:hent,epm:epm,reun:reun,hMes:hent*epm+reun,
+    preco:+(document.getElementById('s-preco').value)||0,
+    precoMin:Math.round((hent*epm+reun)*_horaImp+ferrs.reduce(function(a,f){return a+f.valor},0)),
+    entregaveis:document.getElementById('s-entregaveis').value,ferrs:ferrs,nivel:_nivelNew
+  });
+  resetFormServico();salvar();renderServicos();
+}
+function resetFormServico(){
+  ['s-nome','s-hent','s-epm','s-reun','s-preco','s-entregaveis'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('s-tipo').value='';
+  document.getElementById('ferr-lista-new').innerHTML='';
+  _nivelNew=1.3;
+  document.querySelectorAll('#nivel-group-new .nivel-btn').forEach(function(b){b.classList.remove('active')});
+  document.querySelector('#nivel-group-new .nivel-btn[data-mult="1.3"]').classList.add('active');
+  document.getElementById('fp-servico').style.display='none';
+}
+function coletarFerrs(listId){
+  var ferrs=[];
+  var fl=document.getElementById(listId);if(!fl)return ferrs;
+  fl.querySelectorAll('.ferr-row').forEach(function(row){
+    var inps=row.querySelectorAll('input');var n=(inps[0].value||'').trim();var v=parseFloat(inps[1].value)||0;
+    if(n)ferrs.push({nome:n,valor:v});
+  });
+  return ferrs;
+}
+function delServico(i){if(!confirm('Excluir este serviço?'))return;DB.servicos.splice(i,1);salvar();renderServicos();}
+
+/* Edição de serviço */
+function editServico(i){
+  /* fecha outros abertos */
+  document.querySelectorAll('.svc-edit-panel').forEach(function(p){p.style.display='none'});
+  var s=DB.servicos[i];
+  window['_nivelEdit'+i]=s.nivel||1.3;
+  var nivelHtml='';
+  [{v:1,n:'Iniciante'},{v:1.3,n:'Intermediário'},{v:1.7,n:'Especialista'},{v:2.2,n:'Referência'}].forEach(function(nv){
+    var act=Math.abs((s.nivel||1.3)-nv.v)<0.01?' active':'';
+    nivelHtml+="<button class='nivel-btn"+act+"' data-mult='"+nv.v+"' onclick='setNivel(this,\""+i+"\")'>"
+      +nv.n+"<small>"+nv.v+"x</small></button>";
+  });
+  var ferrHtml='';
+  (s.ferrs||[]).forEach(function(f){
+    var fid='ferr-'+(++_ferrCnt);
+    ferrHtml+="<div class='ferr-row' id='"+fid+"'>"
+      +"<input type='text' value='"+escH(f.nome)+"'>"
+      +"<input type='number' value='"+f.valor+"'>"
+      +"<button class='btn btn-del btn-sm' onclick=\"document.getElementById('"+fid+"').remove()\">✕</button></div>";
+  });
+  var panel=document.getElementById('svc-edit-'+i);
+  panel.innerHTML="<div class='fg' style='margin-bottom:10px'>"
+    +"<div class='fld'><label>Nome do serviço <span class='req-star'>*</span></label><input type='text' id='ep-"+i+"-nome' value='"+escH(s.nome)+"'></div>"
+    +"<div class='fld'><label>Tipo <span class='req-star'>*</span></label><select id='ep-"+i+"-tipo'><option value=''>Selecione…</option><option"+('Mensal recorrente'===s.tipo?' selected':'') +">Mensal recorrente</option><option"+('Projeto único'===s.tipo?' selected':'')+">Projeto único</option><option"+('Hora avulsa'===s.tipo?' selected':'')+">Hora avulsa</option><option"+('Pacote'===s.tipo?' selected':'')+">Pacote</option><option"+('Consultoria'===s.tipo?' selected':'')+">Consultoria</option></select></div>"
+    +"<div class='fld'><label>Horas/entrega</label><input type='number' id='ep-"+i+"-hent' value='"+s.hent+"' oninput=\"sugerirPreco('e"+i+"')\"></div>"
+    +"<div class='fld'><label>Entregas/mês</label><input type='number' id='ep-"+i+"-epm' value='"+s.epm+"' oninput=\"sugerirPreco('e"+i+"')\"></div>"
+    +"<div class='fld'><label>Reuniões (h/mês)</label><input type='number' id='ep-"+i+"-reun' value='"+(s.reun||0)+"' oninput=\"sugerirPreco('e"+i+"')\"></div>"
+    +"<div class='fld'><label>Preço (R$)</label><input type='number' id='ep-"+i+"-preco' value='"+s.preco+"'></div>"
+    +"</div>"
+    +"<div class='fld' style='margin-bottom:10px'><label>Entregáveis</label><input type='text' id='ep-"+i+"-entregaveis' value='"+escH(s.entregaveis)+"'></div>"
+    +"<div class='fld' style='margin-bottom:10px'><label>Ferramentas (R$/mês)</label>"
+    +"<div id='ferr-lista-edit-"+i+"'>"+ferrHtml+"</div>"
+    +"<button class='btn btn-sm' style='margin-top:6px;width:fit-content' onclick=\"addFerr('ferr-lista-edit-"+i+"')\">+ ferramenta</button></div>"
+    +"<div class='fld' style='margin-bottom:12px'><label>Nível de posicionamento</label><div class='nivel-group' id='nivel-group-"+i+"'>"+nivelHtml+"</div></div>"
+    +"<div class='fa'><button class='btn btn-p btn-sm' onclick='salvarEditServico("+i+")'>Salvar</button><button class='btn btn-sm' onclick='cancelEditServico("+i+")'>Cancelar</button></div>";
+  panel.style.display='block';
+}
+function cancelEditServico(i){document.getElementById('svc-edit-'+i).style.display='none';}
+function salvarEditServico(i){
+  var nome=(document.getElementById('ep-'+i+'-nome').value||'').trim();
+  if(!nome)return;
+  var ferrs=coletarFerrs('ferr-lista-edit-'+i);
+  var hent=+(document.getElementById('ep-'+i+'-hent').value)||0;
+  var epm=+(document.getElementById('ep-'+i+'-epm').value)||0;
+  var reun=+(document.getElementById('ep-'+i+'-reun').value)||0;
+  DB.servicos[i]={
+    nome:nome,tipo:document.getElementById('ep-'+i+'-tipo').value,
+    hent:hent,epm:epm,reun:reun,hMes:hent*epm+reun,
+    preco:+(document.getElementById('ep-'+i+'-preco').value)||0,
+    precoMin:Math.round((hent*epm+reun)*_horaImp+ferrs.reduce(function(a,f){return a+f.valor},0)),
+    entregaveis:document.getElementById('ep-'+i+'-entregaveis').value,
+    ferrs:ferrs,nivel:window['_nivelEdit'+i]||1.3
+  };
+  salvar();renderServicos();
+}
+
+function renderServicos(){
+  if(!DB.servicos.length){
+    document.getElementById('lista-servicos').innerHTML="<div class='empty'>Nenhum serviço cadastrado ainda.</div>";
+    document.getElementById('rs-qtd').textContent='0';document.getElementById('rs-min').textContent='—';document.getElementById('rs-ticket').textContent='—';return;
+  }
+  var h='';
+  DB.servicos.forEach(function(s,i){
+    var ferrTotal=(s.ferrs||[]).reduce(function(a,f){return a+f.valor},0);
+    var nivelNome=NIVEL_NAMES[s.nivel]||'Intermediário';
+    h+="<div class='svc-card'>"
+      +"<div class='svc-card-head'>"
+      +"<div class='svc-card-left'>"
+      +"<div class='svc-icon'>"+(ICONS[s.tipo]||'📌')+"</div>"
+      +"<div><div class='svc-name'>"+escH(s.nome)+"</div><div class='svc-tipo'>"+escH(s.tipo)+" · "+nivelNome+"</div></div>"
+      +"</div>"
+      +"<div style='display:flex;align-items:center;gap:10px'>"
+      +"<span class='svc-price'>"+fmt(s.preco)+"</span>"
+      +"<button class='btn btn-edit btn-sm' onclick='editServico("+i+")' title='Editar'>✎</button>"
+      +"<button class='btn btn-del btn-sm' onclick='delServico("+i+")' title='Excluir'>✕</button>"
+      +"</div>"
+      +"</div>"
+      +"<div class='svc-card-body'>"
+      +"<div><div class='svc-stat-lbl'>Horas/mês</div><div class='svc-stat-val'>"+(s.hMes||0)+"h</div></div>"
+      +"<div><div class='svc-stat-lbl'>Custo ferramentas</div><div class='svc-stat-val'>"+fmt(ferrTotal)+"</div></div>"
+      +"<div><div class='svc-stat-lbl'>Preço mínimo</div><div class='svc-stat-val'>"+fmt(s.precoMin||0)+"</div></div>"
+      +"<div><div class='svc-stat-lbl'>Preço recomendado</div><div class='svc-stat-val' style='color:var(--p800)'>"+fmt(s.preco)+"</div></div>"
+      +"<div><div class='svc-stat-lbl'>Entregáveis</div><div class='svc-stat-val' style='font-size:11px;font-weight:400;color:var(--g600)'>"+escH(s.entregaveis)+"</div></div>"
+      +"</div>"
+      +"<div class='svc-edit-panel' id='svc-edit-"+i+"'></div>"
+      +"</div>";
+  });
+  document.getElementById('lista-servicos').innerHTML=h;
+  var precos=DB.servicos.map(function(s){return s.preco});
+  document.getElementById('rs-qtd').textContent=DB.servicos.length;
+  document.getElementById('rs-min').textContent=precos.length?fmt(Math.min.apply(null,precos)):'—';
+  document.getElementById('rs-ticket').textContent=precos.length?fmt(precos.reduce(function(a,b){return a+b},0)/precos.length):'—';
+}
+
+/* ---- CLIENTES ---- */
+function salvarCliente(){
+  var ok=true;
+  ok=req('c-nome','e-c-nome')&&ok;ok=req('c-servico','e-c-servico')&&ok;
+  ok=req('c-valor','e-c-valor')&&ok;ok=req('c-status','e-c-status')&&ok;ok=req('c-inicio','e-c-inicio')&&ok;
+  if(!ok)return;
+  DB.clientes.push({
+    nome:document.getElementById('c-nome').value.trim(),servico:document.getElementById('c-servico').value,
+    valor:+(document.getElementById('c-valor').value)||0,status:document.getElementById('c-status').value,
+    inicio:document.getElementById('c-inicio').value,renovacao:document.getElementById('c-renovacao').value,
+    obs:document.getElementById('c-obs').value
+  });
+  ['c-nome','c-servico','c-valor','c-inicio','c-renovacao','c-obs'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('c-status').value='';
+  document.getElementById('fp-cliente').style.display='none';salvar();renderClientes();renderProjetos();
+}
+function delCliente(i){if(!confirm('Excluir este cliente?'))return;DB.clientes.splice(i,1);salvar();renderClientes();renderProjetos();}
+function editCliente(i){
+  document.querySelectorAll('.cli-edit-panel').forEach(function(p){p.style.display='none'});
+  var c=DB.clientes[i];
+  var panel=document.getElementById('cli-edit-'+i);
+  var bmap={Ativo:'bg-green','Em negociação':'bg-amber',Pausado:'bg-gray',Encerrado:'bg-red'};
+  var statusOpts=['Ativo','Em negociação','Pausado','Encerrado'].map(function(s){
+    return "<option"+(s===c.status?' selected':'')+">"+s+"</option>";
+  }).join('');
+  panel.innerHTML="<div class='fg' style='margin-bottom:10px'>"
+    +"<div class='fld'><label>Nome / empresa <span class='req-star'>*</span></label><input type='text' id='ec-"+i+"-nome' value='"+escH(c.nome)+"'></div>"
+    +"<div class='fld'><label>Serviço <span class='req-star'>*</span></label><input type='text' id='ec-"+i+"-servico' value='"+escH(c.servico)+"'></div>"
+    +"<div class='fld'><label>Valor/mês (R$) <span class='req-star'>*</span></label><input type='number' id='ec-"+i+"-valor' value='"+c.valor+"'></div>"
+    +"<div class='fld'><label>Status <span class='req-star'>*</span></label><select id='ec-"+i+"-status'>"+statusOpts+"</select></div>"
+    +"<div class='fld'><label>Início <span class='req-star'>*</span></label><input type='text' id='ec-"+i+"-inicio' value='"+escH(c.inicio)+"'></div>"
+    +"<div class='fld'><label>Renovação</label><input type='text' id='ec-"+i+"-renovacao' value='"+escH(c.renovacao||'')+"'></div>"
+    +"</div>"
+    +"<div class='fld' style='margin-bottom:10px'><label>Observações</label><input type='text' id='ec-"+i+"-obs' value='"+escH(c.obs||'')+"'></div>"
+    +"<div class='fa'><button class='btn btn-p btn-sm' onclick='salvarEditCliente("+i+")'>Salvar</button><button class='btn btn-sm' onclick='cancelEditCliente("+i+")'>Cancelar</button></div>";
+  panel.style.display='block';
+}
+function cancelEditCliente(i){document.getElementById('cli-edit-'+i).style.display='none';}
+function salvarEditCliente(i){
+  var nome=(document.getElementById('ec-'+i+'-nome').value||'').trim();
+  var servico=(document.getElementById('ec-'+i+'-servico').value||'').trim();
+  var valor=+(document.getElementById('ec-'+i+'-valor').value)||0;
+  var status=document.getElementById('ec-'+i+'-status').value;
+  var inicio=(document.getElementById('ec-'+i+'-inicio').value||'').trim();
+  if(!nome||!servico||!valor||!status||!inicio)return;
+  DB.clientes[i]={nome:nome,servico:servico,valor:valor,status:status,inicio:inicio,
+    renovacao:document.getElementById('ec-'+i+'-renovacao').value,obs:document.getElementById('ec-'+i+'-obs').value};
+  salvar();renderClientes();renderProjetos();
+}
+function renderClientes(){
+  var ativos=DB.clientes.filter(function(c){return c.status==='Ativo'});
+  var neg=DB.clientes.filter(function(c){return c.status==='Em negociação'});
+  var mrr=ativos.reduce(function(a,c){return a+c.valor},0);
+  document.getElementById('rc-mrr').textContent=fmt(mrr);
+  document.getElementById('rc-ativos').textContent=ativos.length;
+  document.getElementById('rc-neg').textContent=neg.length;
+  calcMetas();
+  if(!DB.clientes.length){document.getElementById('lista-clientes').innerHTML="<div class='empty'>Nenhum cliente cadastrado ainda.</div>";return;}
+  var bmap={Ativo:'bg-green','Em negociação':'bg-amber',Pausado:'bg-gray',Encerrado:'bg-red'};
+  var h="<div class='tw'><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Valor/mês</th><th>Início</th><th>Renovação</th><th>Status</th><th>Obs</th><th></th></tr></thead><tbody>";
+  DB.clientes.forEach(function(c,i){
+    var alerta='';
+    if(c.renovacao){var pts=c.renovacao.split('/');if(pts.length===2){var dt=new Date(+pts[1],+pts[0]-1,1);var diff=(dt-new Date())/86400000;if(diff>=0&&diff<30)alerta=" <span class='badge bg-amber'>Renovar em breve</span>";}}
+    h+="<tr>"
+      +"<td style='font-weight:600'>"+escH(c.nome)+"</td>"
+      +"<td>"+escH(c.servico)+"</td>"
+      +"<td style='font-weight:600;color:var(--p800)'>"+fmt(c.valor)+"</td>"
+      +"<td style='color:var(--g400)'>"+escH(c.inicio)+"</td>"
+      +"<td style='color:var(--g400)'>"+escH(c.renovacao||'')+alerta+"</td>"
+      +"<td><span class='badge "+(bmap[c.status]||'bg-gray')+"'>"+c.status+"</span></td>"
+      +"<td style='color:var(--g400);max-width:140px;font-size:12px'>"+escH(c.obs||'')+"</td>"
+      +"<td><div style='display:flex;gap:4px'>"
+      +"<button class='btn btn-edit btn-sm' onclick='editCliente("+i+")' title='Editar'>✎</button>"
+      +"<button class='btn btn-del btn-sm' onclick='delCliente("+i+")' title='Excluir'>✕</button>"
+      +"</div></td></tr>"
+      +"<tr><td colspan='8' style='padding:0;border:none'><div class='cli-edit-panel' id='cli-edit-"+i+"'></div></td></tr>";
+  });
+  h+="</tbody></table></div>";
+  document.getElementById('lista-clientes').innerHTML=h;
+}
+
+/* ---- RENTABILIDADE ---- */
+function salvarProjeto(){
+  var nome=(document.getElementById('p-nome').value||'').trim();if(!nome)return;
+  DB.projetos.push({nome:nome,servico:document.getElementById('p-servico').value,
+    hest:+(document.getElementById('p-hest').value)||0,hreal:+(document.getElementById('p-hreal').value)||0,
+    cobrado:+(document.getElementById('p-cobrado').value)||0,custo:+(document.getElementById('p-custo').value)||0,manual:true});
+  ['p-nome','p-servico','p-hest','p-hreal','p-cobrado','p-custo'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('fp-projeto').style.display='none';salvar();renderProjetos();
+}
+function delProjeto(i){if(!confirm('Excluir este projeto?'))return;DB.projetos.splice(i,1);salvar();renderProjetos();}
+function renderProjetos(){
+  var autoRows=DB.clientes.filter(function(c){return c.status==='Ativo'}).map(function(c){
+    return{nome:c.nome,servico:c.servico,hest:0,hreal:0,cobrado:c.valor,custo:0,auto:true};
+  });
+  var allRows=autoRows.concat(DB.projetos);
+  var fat=allRows.reduce(function(a,p){return a+p.cobrado},0);
+  var custo=allRows.reduce(function(a,p){return a+p.custo},0);
+  var lucro=fat-custo;
+  var margens=allRows.filter(function(p){return p.cobrado>0}).map(function(p){return(p.cobrado-p.custo)/p.cobrado*100});
+  var margem=margens.length?margens.reduce(function(a,b){return a+b},0)/margens.length:null;
+  _fatReal=fat;_lucroReal=lucro;
+  document.getElementById('rp-fat').textContent=fmt(fat);
+  document.getElementById('rp-custo').textContent=fmt(custo);
+  document.getElementById('rp-lucro').textContent=fmt(lucro);
+  document.getElementById('rp-margem').textContent=margem!==null?Math.round(margem)+'%':'—';
+  calcMetas();
+  if(!allRows.length){document.getElementById('lista-projetos').innerHTML="<div class='empty'>Nenhum projeto ainda. Adicione clientes Ativos ou um projeto manual.</div>";return;}
+  var aLen=autoRows.length;
+  var h="<div class='tw'><table><thead><tr><th>Projeto/Cliente</th><th>Serviço</th><th>H.est</th><th>H.reais</th><th>Cobrado</th><th>Custo</th><th>Lucro</th><th>Margem</th><th>Fonte</th><th></th></tr></thead><tbody>";
+  allRows.forEach(function(p,idx){
+    var lp=p.cobrado-p.custo;var mp=p.cobrado>0?Math.round(lp/p.cobrado*100):0;
+    var mb=mp>=50?'bg-green':mp>=30?'bg-amber':'bg-red';
+    var fonte=p.auto?"<span class='badge bg-purple'>Auto</span>":"<span class='badge bg-gray'>Manual</span>";
+    var del=p.auto?'':"<button class='btn btn-del btn-sm' onclick='delProjeto("+(idx-aLen)+")'>✕</button>";
+    h+="<tr"+(p.auto?" class='auto-row'":"")+">"
+      +"<td style='font-weight:600'>"+escH(p.nome)+"</td><td>"+escH(p.servico)+"</td>"
+      +"<td>"+(p.hest||'—')+"</td><td>"+(p.hreal||'—')+"</td>"
+      +"<td style='font-weight:600'>"+fmt(p.cobrado)+"</td><td>"+fmt(p.custo)+"</td>"
+      +"<td style='font-weight:600;color:var(--p800)'>"+fmt(lp)+"</td>"
+      +"<td><span class='badge "+mb+"'>"+mp+"%</span></td>"
+      +"<td>"+fonte+"</td><td>"+del+"</td></tr>";
+  });
+  h+="</tbody></table></div>";
+  document.getElementById('lista-projetos').innerHTML=h;
+}
+
+/* ---- METAS / PROGRESSO ---- */
+var FILL_COLORS={fat:'fill-amber',lucro:'fill-green',cli:'fill-blue',mrr:'fill-purple'};
+var PCT_COLORS={fat:'#854F0B',lucro:'#3B6D11',cli:'#185FA5',mrr:'var(--p600)'};
+
+function calcMetas(){
+  var mFat=+(document.getElementById('m-fat').value)||0;
+  var mLucro=+(document.getElementById('m-lucro').value)||0;
+  var mCli=+(document.getElementById('m-cli').value)||0;
+  var mMrr=+(document.getElementById('m-mrr').value)||0;
+  var ativos=DB.clientes.filter(function(c){return c.status==='Ativo'});
+  var mrr=ativos.reduce(function(a,c){return a+c.valor},0);
+
+  function setBar(key,realizado,meta,tipo){
+    var p=pct(realizado,meta);
+    var neg=realizado<0;
+    var bar=document.getElementById('pm-'+key+'-bar');
+    var pctEl=document.getElementById('pm-'+key+'-pct');
+    var det=document.getElementById('pm-'+key+'-det');
+    bar.style.width=(neg?0:p)+'%';
+    bar.className='prog-fill '+(neg?'fill-red':FILL_COLORS[key]);
+    pctEl.textContent=p+'%';
+    pctEl.style.color=neg?'#A32D2D':(p>=100?'#3B6D11':PCT_COLORS[key]);
+    if(tipo==='cli'){
+      det.textContent='Fechados: '+realizado+' · Faltam: '+Math.max(0,meta-realizado);
+    } else {
+      det.textContent='Realizado: '+fmt(realizado)+' · Faltam: '+fmt(Math.max(0,meta-realizado));
+    }
+  }
+  setBar('fat',_fatReal,mFat,'val');
+  setBar('lucro',_lucroReal,mLucro,'val');
+  setBar('cli',ativos.length,mCli,'cli');
+  setBar('mrr',mrr,mMrr,'val');
+}
+
+/* ---- GRÁFICO MENSAL ---- */
+function renderMesesInputs(){
+  var cont=document.getElementById('meses-inputs');if(!cont)return;
+  cont.innerHTML='';
+  MESES.forEach(function(m,i){
+    var d=document.createElement('div');d.className='fld';
+    d.innerHTML='<label>'+m+'</label><input type="number" id="fm-'+i+'" value="'+(DB.faturMensal[i]||0)+'" min="0" placeholder="0" oninput="salvar();renderChart()">';
+    cont.appendChild(d);
+  });
+}
+function renderChart(){
+  var meta=+(document.getElementById('m-fat').value)||0;
+  var dados=MESES.map(function(_,i){var el=document.getElementById('fm-'+i);return el?+(el.value)||0:0;});
+  var ctx=document.getElementById('chart-metas');if(!ctx)return;
+  if(_chart){_chart.destroy();}
+  _chart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:MESES,
+      datasets:[
+        {label:'Faturamento',data:dados,backgroundColor:dados.map(function(v){return v>=meta&&meta>0?'#1D9E75':'#7F77DD';}),borderRadius:6,borderSkipped:false},
+        {label:'Meta',data:Array(12).fill(meta),type:'line',borderColor:'#EFC97A',borderWidth:2,borderDash:[6,4],pointRadius:0,fill:false,tension:0}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{font:{family:'Inter',size:11},boxWidth:12}},tooltip:{callbacks:{label:function(c){return' '+fmt(c.raw);}}}},
+      scales:{
+        y:{ticks:{callback:function(v){return'R$'+Math.round(v/1000)+'k';},font:{family:'Inter',size:11}},grid:{color:'rgba(0,0,0,.05)'}},
+        x:{ticks:{font:{family:'Inter',size:11}},grid:{display:false}}
+      }
+    }
+  });
+}
+
+/* ---- INIT ---- */
+carregar();
+renderCustos();calcHora();
+renderServicos();
+renderClientes();
+renderProjetos();
+renderMesesInputs();
+calcMetas();
+</script>
+</body>
+</html>
